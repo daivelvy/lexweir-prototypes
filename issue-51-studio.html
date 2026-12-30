@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LexWeir Studio — QML 交互原型 (MVP 1.0)</title>
+<style>
+  :root {
+    --bg-app: #0f1117;
+    --bg-sidebar: #141720;
+    --bg-surface: #1a1e2a;
+    --bg-surface-2: #212636;
+    --bg-hover: #272d40;
+    --bg-input: #12151e;
+    --border: #2a3042;
+    --border-strong: #394158;
+    --text-primary: #eef1f7;
+    --text-secondary: #9aa4bc;
+    --text-muted: #66708a;
+    --accent: #5b8cff;
+    --accent-soft: rgba(91, 140, 255, 0.14);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.13);
+    --blue: #60a5fa;
+    --blue-soft: rgba(96, 165, 250, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --orange: #fb923c;
+    --orange-soft: rgba(251, 146, 60, 0.15);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.15);
+    --indigo: #818cf8;
+    --indigo-soft: rgba(129, 140, 248, 0.16);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, monospace;
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #090b10; color: var(--text-primary); font-family: var(--font-sans); font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  /* Desktop Window Frame (Qt Quick App Shell) */
+  .window-frame {
+    width: 100%;
+    max-width: 1380px;
+    height: calc(100vh - 32px);
+    min-height: 680px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Top Global Status Bar (46px) */
+  .topbar {
+    height: 46px;
+    min-height: 46px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .traffic-lights {
+    display: flex;
+    gap: 7px;
+    margin-right: 6px;
+  }
+  .tl { width: 11px; height: 11px; border-radius: 50%; }
+  .tl.red { background: #ff5f56; }
+  .tl.yellow { background: #ffbd2e; }
+  .tl.green { background: #27c93f; }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.2px;
+    margin-right: 8px;
+  }
+  .brand-mark {
+    width: 20px; height: 20px; border-radius: 5px;
+    background: linear-gradient(135deg, #5b8cff, #34d399);
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 800; color: #0b101d;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+    position: relative;
+    cursor: default;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  }
+  .status-pill.killed .status-dot { background: var(--red); box-shadow: 0 0 8px rgba(248, 113, 113, 0.8); }
+  .status-pill.killed { border-color: rgba(248, 113, 113, 0.45); color: var(--red); background: var(--red-soft); }
+  .status-pill.reloading .status-dot { background: var(--amber); }
+
+  .mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+  .mode-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+  }
+  .mode-btn.active.personal { background: var(--bg-surface-2); color: var(--text-primary); }
+  .mode-btn.active.enterprise { background: var(--indigo-soft); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.35); }
+
+  .dirty-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px 3px 10px;
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    color: var(--amber);
+    font-size: 12px;
+  }
+  .dirty-pill.show { display: inline-flex; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: #4a5572; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sm { padding: 3px 8px; font-size: 11.5px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #091124; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: #739eff; border-color: #739eff; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+  .btn-ghost:hover:not(:disabled) { background: var(--bg-surface-2); color: var(--text-primary); }
+  .btn-danger { background: var(--red-soft); border-color: rgba(248, 113, 113, 0.4); color: var(--red); }
+  .btn-danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.24); }
+  .btn-danger.active { background: #dc2626; border-color: #ef4444; color: #fff; font-weight: 600; box-shadow: 0 0 14px rgba(220, 38, 38, 0.45); }
+
+  /* Killed Banner */
+  .killed-banner {
+    display: none;
+    background: rgba(220, 38, 38, 0.16);
+    border-bottom: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    padding: 8px 18px;
+    font-size: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .killed-banner.show { display: flex; }
+
+  /* Main Body Layout */
+  .body-shell {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Left Sidebar (210px) */
+  .sidebar {
+    width: 210px;
+    min-width: 210px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 10px;
+  }
+
+  .nav-group-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    padding: 8px 10px 5px;
+    font-weight: 600;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    margin-bottom: 2px;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: all 0.12s;
+  }
+  .nav-item:hover { background: var(--bg-surface); color: var(--text-primary); }
+  .nav-item.active { background: var(--accent-soft); color: #9ec0ff; font-weight: 600; }
+  .nav-item.future { opacity: 0.55; }
+  .nav-item-left { display: flex; align-items: center; gap: 8px; }
+  .nav-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg-surface-2);
+    color: var(--text-muted);
+  }
+  .nav-badge.warn { background: var(--orange-soft); color: var(--orange); }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .storage-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .storage-card strong { color: var(--text-primary); display: block; margin-bottom: 2px; font-size: 11.5px; }
+
+  /* Main Content Canvas */
+  .main-canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 22px 32px;
+    min-width: 0;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .page-title { font-size: 17px; font-weight: 650; letter-spacing: -0.2px; }
+  .page-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Guardrail Banner (Page 1 Top) */
+  .guardrail-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .guardrail-left { display: flex; align-items: center; gap: 10px; }
+  .shield-ico {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--green-soft); color: var(--green);
+    display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
+  }
+  .guardrail-title { font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .guardrail-desc { font-size: 11.5px; color: var(--text-secondary); }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative;
+    width: 36px; height: 20px;
+    border-radius: 999px;
+    background: #333b52;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    border: none;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch.on { background: var(--green); }
+  .switch.on::after { transform: translateX(16px); }
+  .switch.locked { opacity: 0.55; cursor: not-allowed; }
+
+  /* Tier Swimlanes */
+  .tier-lane {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .tier-header {
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.018);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .tier-header-left { display: flex; align-items: center; gap: 8px; }
+  .tier-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.2px;
+  }
+  .t0 { background: var(--green-soft); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .t1 { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(96,165,250,0.3); }
+  .t2 { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+  .t3 { background: var(--orange-soft); color: var(--orange); border: 1px solid rgba(251,146,60,0.35); }
+
+  .tier-rule-note { font-size: 11.5px; color: var(--text-secondary); }
+  .tier-list { padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+
+  /* Upstream Card */
+  .upstream-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .upstream-card:hover { border-color: var(--border-strong); background: #151924; }
+  .upstream-card.selected { border-color: var(--accent); background: rgba(91, 140, 255, 0.06); }
+  .upstream-card.disabled-card { opacity: 0.58; }
+
+  .up-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .up-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .drag-handle { color: var(--text-muted); cursor: grab; font-size: 13px; letter-spacing: -2px; }
+  .health-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .h-ok { background: var(--green); }
+  .h-warn { background: var(--amber); }
+  .h-err { background: var(--red); }
+
+  .up-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .up-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .chip.plugin { background: var(--indigo-soft); color: #c7d2fe; border-color: rgba(129,140,248,0.3); }
+  .chip.lock { background: rgba(129,140,248,0.12); color: #a5b4fc; border-color: rgba(129,140,248,0.3); }
+  .chip.cooldown { background: var(--amber-soft); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+  .chip.err { background: var(--red-soft); color: var(--red); border-color: rgba(248,113,113,0.35); }
+  .chip.ok { background: var(--green-soft); color: var(--green); border-color: rgba(52,211,153,0.3); }
+  .chip.blue { background: var(--blue-soft); color: var(--blue); border-color: rgba(96,165,250,0.3); }
+
+  .up-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .latency { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); min-width: 48px; text-align: right; }
+
+  .inline-error {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: var(--red-soft);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fecaca;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* Agent Cards Grid (Page 2) */
+  .agent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+
+  .agent-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.14s;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .agent-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .agent-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(91,140,255,0.35); }
+  .agent-card.drift { border-color: rgba(251, 146, 60, 0.55); }
+  .agent-card.dangling { border-color: rgba(248, 113, 113, 0.65); }
+
+  .agent-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .agent-id-wrap { display: flex; align-items: center; gap: 10px; }
+  .agent-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-strong);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; color: var(--text-primary);
+  }
+  .agent-name { font-weight: 650; font-size: 14px; }
+  .agent-endpoint {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    justify-content: space-between;
+  }
+  .route-summary {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .route-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  /* Right Slide-out Drawer (430px) */
+  .drawer {
+    width: 430px;
+    min-width: 430px;
+    background: var(--bg-sidebar);
+    border-left: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .drawer.hidden { display: none; }
+
+  .drawer-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .drawer-title { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
+
+  .drawer-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    gap: 14px;
+  }
+  .drawer-tab {
+    padding: 9px 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+  }
+  .drawer-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .drawer-footer {
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-sidebar);
+  }
+
+  /* Form Controls */
+  .form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-section:last-child { border-bottom: none; padding-bottom: 0; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .lock-hint { font-size: 10.5px; color: #a5b4fc; display: inline-flex; align-items: center; gap: 3px; }
+
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 7px 9px;
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.12s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input:disabled, select:disabled, textarea:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    background: #141722;
+  }
+
+  .segmented {
+    display: flex;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 5px 6px;
+    font-size: 11.5px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .seg-btn.active { background: var(--bg-surface-2); color: var(--text-primary); font-weight: 600; }
+  .seg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .preview-box {
+    background: #0d1322;
+    border: 1px solid rgba(91, 140, 255, 0.3);
+    border-radius: 8px;
+    padding: 10px 11px;
+    font-size: 11.5px;
+  }
+  .preview-box-title { font-size: 10.5px; color: #9ec0ff; font-weight: 650; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .preview-line { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); margin-top: 3px; word-break: break-all; }
+
+  .code-block {
+    background: #0b0e15;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #d1d9e8;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .callout {
+    padding: 9px 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .callout.info { background: var(--indigo-soft); border: 1px solid rgba(129,140,248,0.3); color: #dbe2ff; }
+  .callout.warn { background: var(--orange-soft); border: 1px solid rgba(251,146,60,0.4); color: #fed7aa; }
+  .callout.err { background: var(--red-soft); border: 1px solid rgba(248,113,113,0.4); color: #fecaca; }
+
+  .tier-checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .check-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .check-pill.locked-opt { opacity: 0.45; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.72);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 650;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-body { padding: 14px 16px; font-size: 12.5px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 10px; }
+  .modal-foot { padding: 11px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: var(--bg-sidebar); }
+
+  .diff-add { color: #6ee7b7; background: rgba(52, 211, 153, 0.1); display: block; padding: 0 4px; }
+  .diff-del { color: #fca5a5; background: rgba(248, 113, 113, 0.1); display: block; padding: 0 4px; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #1f2638;
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="window-frame">
+  <!-- Top Global Status Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="traffic-lights">
+        <span class="tl red"></span><span class="tl yellow"></span><span class="tl green"></span>
+      </div>
+      <div class="app-brand">
+        <span class="brand-mark">LW</span>
+        <span>LexWeir Studio</span>
+      </div>
+
+      <div id="gatewayStatus" class="status-pill" title="RCU 快照 rev #14 · 最近 SIGHUP 重载耗时 0.4ms · 0-heap data plane">
+        <span class="status-dot"></span>
+        <span id="gatewayStatusText">Running · <span class="mono">127.0.0.1:3425</span> · <span class="mono" id="revText">rev #14</span></span>
+      </div>
+
+      <div class="mode-switcher" title="切换预览个人版与企业版锁定态">
+        <button id="btnModePersonal" class="mode-btn active personal" onclick="setAppMode('personal')">Personal · Local</button>
+        <button id="btnModeEnterprise" class="mode-btn" onclick="setAppMode('enterprise')">🔒 Enterprise · Managed</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div id="dirtyPill" class="dirty-pill">
+        <span>未发布草稿 (<strong id="dirtyCount">0</strong>)</span>
+        <button class="btn btn-sm btn-ghost" onclick="discardChanges()">放弃</button>
+        <button class="btn btn-sm btn-primary" onclick="applyChanges()">校验并应用 (SIGHUP)</button>
+      </div>
+
+      <button id="btnKillSwitch" class="btn btn-danger" onclick="toggleKillSwitch()">
+        ⏻ Kill Switch
+      </button>
+    </div>
+  </header>
+
+  <!-- Killed Banner -->
+  <div id="killedBanner" class="killed-banner">
+    <span><strong>紧急断流已激活（Fail-Closed）</strong> — 所有 Agent 新请求均立即返回 <span class="mono">503 gateway_killed</span>，无任何流量发往上游。</span>
+    <button class="btn btn-sm btn-primary" onclick="toggleKillSwitch()">恢复网关流量</button>
+  </div>
+
+  <!-- Main Shell -->
+  <div class="body-shell">
+    <!-- Left Navigation -->
+    <aside class="sidebar">
+      <div>
+        <div class="nav-group-label">MVP 1.0 控制面</div>
+        <div id="navPools" class="nav-item active" onclick="switchPage('pools')">
+          <span class="nav-item-left">🛡️ 账号池与信任分级</span>
+          <span class="nav-badge" id="navPoolsCount">6</span>
+        </div>
+        <div id="navAgents" class="nav-item" onclick="switchPage('agents')">
+          <span class="nav-item-left">🔌 Agent 接入与路由</span>
+          <span class="nav-badge warn" id="navAgentsWarn">1 漂移</span>
+        </div>
+
+        <div class="nav-group-label" style="margin-top: 10px;">MVP 1.1 预留观测面</div>
+        <div class="nav-item future" onclick="showToast('MVP 1.1 规划：实时安检流量瀑布流（读取 RocksDB cf_traffic_redacted）')">
+          <span class="nav-item-left">📡 实时安检流量</span>
+          <span class="nav-badge">v1.1</span>
+        </div>
+        <div class="nav-item future" onclick="showToast('MVP 1.1 规划：不可篡改审计回放（读取 RocksDB cf_audit_meta）')">
+          <span class="nav-item-left">📜 审计回放</span>
+          <span class="nav-badge">v1.1</span>
+        </div>
+        <div class="nav-item future" onclick="showToast('MVP 1.1 规划：策略演练沙盒（实时预览 __LEXW_SEC_XXXX_ 脱敏与路由命中）')">
+          <span class="nav-item-left">🧪 策略演练沙盒</span>
+          <span class="nav-badge">v1.1</span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="storage-card" id="storageCard">
+          <strong>Local · RocksDB (4 CFs)</strong>
+          <div>IPC: <span class="mono">~/.lexweir/ctl.sock</span></div>
+          <div style="color: var(--text-muted); margin-top: 2px;">Data Plane: RCU 只读快照</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Canvas -->
+    <main class="main-canvas" id="mainCanvas"></main>
+
+    <!-- Right Slide-out Drawer -->
+    <aside class="drawer hidden" id="rightDrawer"></aside>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modalTitle">确认操作</span>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const TIERS = [
+  { id: 'local_private', code: 'Tier 0', name: '本地 / 内网私有', cls: 't0', confidential: true, desc: '允许处理 @confidential、.env.prod 与私有源码，数据不出内网' },
+  { id: 'enterprise_zdr', code: 'Tier 1', name: '企业零留存 (ZDR)', cls: 't1', confidential: true, desc: '企业付费零数据留存 API，允许处理 @confidential' },
+  { id: 'personal_paid', code: 'Tier 2', name: '个人付费账号池', cls: 't2', confidential: false, desc: '多账号轮询 / 限流切换；默认禁止 @confidential 流入' },
+  { id: 'web_session_sidecar', code: 'Tier 3', name: '免费 / Web Sidecar 白嫖池', cls: 't3', confidential: false, desc: '强制剥离下游鉴权头 + 高敏围栏 fail-closed (403)' }
+];
+
+const INITIAL_UPSTREAMS = [
+  { id: 'corp_vllm_internal', tier: 'local_private', plugin: '', host: '10.18.0.42', port: 8000, tls: true, base_path_prefix: '/v1', protocol: 'openai_chat', tool_mode: 'native', auth_mode: 'replace', credMask: 'sk-corp-••••91a0', weight: 100, cooldown_sec: 30, enabled: true, health: 'ok', latency: 38, enterpriseOwned: true, errorMsg: '' },
+  { id: 'anthropic_zdr_prod', tier: 'enterprise_zdr', plugin: '', host: 'api.anthropic.com', port: 443, tls: true, base_path_prefix: '/v1', protocol: 'anthropic_messages', tool_mode: 'native', auth_mode: 'replace', credMask: 'sk-ant-••••7f2c', weight: 100, cooldown_sec: 60, enabled: true, health: 'ok', latency: 184, enterpriseOwned: true, errorMsg: '' },
+  { id: 'openai_zdr_backup', tier: 'enterprise_zdr', plugin: '', host: 'api.openai.com', port: 443, tls: true, base_path_prefix: '/v1', protocol: 'openai_responses', tool_mode: 'native', auth_mode: 'replace', credMask: 'sk-proj-••••3d8b', weight: 80, cooldown_sec: 60, enabled: true, health: 'ok', latency: 210, enterpriseOwned: true, errorMsg: '' },
+  { id: 'personal_claude_max', tier: 'personal_paid', plugin: '', host: 'api.anthropic.com', port: 443, tls: true, base_path_prefix: '/v1', protocol: 'anthropic_messages', tool_mode: 'native', auth_mode: 'replace', credMask: 'sk-ant-••••441e', weight: 100, cooldown_sec: 120, enabled: true, health: 'warn', latency: 245, enterpriseOwned: false, errorMsg: '429 Rate Limited · 冷却中 (剩余 48s)，已自动跳过至同级可用账号' },
+  { id: 'local_gemini_web', tier: 'web_session_sidecar', plugin: 'gemini-web', host: '127.0.0.1', port: 4982, tls: false, base_path_prefix: '/v1', protocol: 'openai_chat', tool_mode: 'xml_shim', auth_mode: 'replace', credMask: '__Secure-1PSID=••••x9kQ', weight: 100, cooldown_sec: 30, enabled: true, health: 'ok', latency: 142, enterpriseOwned: false, errorMsg: '' },
+  { id: 'external_web2api_high', tier: 'web_session_sidecar', plugin: '', host: '127.0.0.1', port: 8888, tls: false, base_path_prefix: '/v1', protocol: 'openai_chat', tool_mode: 'native', auth_mode: 'replace', credMask: 'cookie-••••882a', weight: 90, cooldown_sec: 30, enabled: true, health: 'err', latency: null, enterpriseOwned: false, errorMsg: '401 Unauthorized · Web Session Cookie 可能已过期' }
+];
+
+const INITIAL_AGENTS = [
+  {
+    id: 'zcode', name: 'ZCode', icon: 'ZC', endpoint: 'http://127.0.0.1:3425/agent/zcode/v1',
+    default_upstream: 'external_web2api_high',
+    allowed_tiers: ['local_private', 'enterprise_zdr', 'personal_paid', 'web_session_sidecar'],
+    confidential_min_tier: 'enterprise_zdr',
+    override_model: 'gemini-3.1-pro',
+    reasoning_override_model: '',
+    reasoning_model_suffix: '@think=high',
+    reasoning_effort_max: 'high',
+    attach_mode: 'managed',
+    config_path: '~/.zcode/v2/config.json',
+    wrap_cmd: 'lexweir wrap -- zcode',
+    env_preview: 'ANTHROPIC_BASE_URL=http://127.0.0.1:3425/agent/zcode\nOPENAI_BASE_URL=http://127.0.0.1:3425/agent/zcode/v1',
+    backup_sha: '9f3c2a1e...74b2',
+    enterprise_restricted: false
+  },
+  {
+    id: 'claude', name: 'Claude Code', icon: 'CC', endpoint: 'http://127.0.0.1:3425/agent/claude',
+    default_upstream: 'anthropic_zdr_prod',
+    allowed_tiers: ['local_private', 'enterprise_zdr', 'personal_paid'],
+    confidential_min_tier: 'enterprise_zdr',
+    override_model: '',
+    reasoning_override_model: '',
+    reasoning_model_suffix: '',
+    reasoning_effort_max: 'high',
+    attach_mode: 'wrap',
+    config_path: '~/.claude/settings.json',
+    wrap_cmd: 'lexweir wrap -- claude',
+    env_preview: 'ANTHROPIC_BASE_URL=http://127.0.0.1:3425/agent/claude  # 不带 /v1，防 400 duplicate_v1_prefix',
+    backup_sha: '',
+    enterprise_restricted: false
+  },
+  {
+    id: 'codex', name: 'Codex CLI', icon: 'CX', endpoint: 'http://127.0.0.1:3425/agent/codex/v1',
+    default_upstream: 'openai_zdr_backup',
+    allowed_tiers: ['local_private', 'enterprise_zdr', 'personal_paid'],
+    confidential_min_tier: 'enterprise_zdr',
+    override_model: '',
+    reasoning_override_model: '',
+    reasoning_model_suffix: '',
+    reasoning_effort_max: 'xhigh',
+    attach_mode: 'drift',
+    config_path: '~/.codex/config.toml',
+    wrap_cmd: 'lexweir wrap -- codex',
+    env_preview: 'OPENAI_BASE_URL=http://127.0.0.1:3425/agent/codex/v1',
+    backup_sha: '4d19c8aa...10e9',
+    enterprise_restricted: false
+  },
+  {
+    id: 'gemini', name: 'Gemini CLI', icon: 'GM', endpoint: 'http://127.0.0.1:3425/agent/gemini/v1beta',
+    default_upstream: 'local_gemini_web',
+    allowed_tiers: ['local_private', 'enterprise_zdr', 'personal_paid', 'web_session_sidecar'],
+    confidential_min_tier: 'enterprise_zdr',
+    override_model: '',
+    reasoning_override_model: 'gemini-3.1-pro-thinking',
+    reasoning_model_suffix: '',
+    reasoning_effort_max: 'high',
+    attach_mode: 'unattached',
+    config_path: '~/.gemini/settings.json',
+    wrap_cmd: 'lexweir wrap -- gemini',
+    env_preview: 'GEMINI_API_BASE_URL=http://127.0.0.1:3425/agent/gemini',
+    backup_sha: '',
+    enterprise_restricted: true
+  },
+  {
+    id: 'default', name: 'Default / 其他兼容客户端', icon: 'DF', endpoint: 'http://127.0.0.1:3425/v1',
+    default_upstream: 'local_gemini_web',
+    allowed_tiers: ['local_private', 'enterprise_zdr', 'personal_paid', 'web_session_sidecar'],
+    confidential_min_tier: 'enterprise_zdr',
+    override_model: '',
+    reasoning_override_model: '',
+    reasoning_model_suffix: '',
+    reasoning_effort_max: '',
+    attach_mode: 'wrap',
+    config_path: '环境变量注入 (OpenAI Generic)',
+    wrap_cmd: 'lexweir wrap -- <your-agent-cmd>',
+    env_preview: 'OPENAI_BASE_URL=http://127.0.0.1:3425/v1',
+    backup_sha: '',
+    enterprise_restricted: false
+  }
+];
+
+let state = {
+  mode: 'personal', // 'personal' | 'enterprise'
+  page: 'pools',    // 'pools' | 'agents'
+  killed: false,
+  rev: 14,
+  dirtyCount: 0,
+  noCrossTierFailover: true,
+  selectedUpstreamId: 'local_gemini_web',
+  selectedAgentId: null,
+  agentDrawerTab: 'route', // 'route' | 'attach'
+  upstreams: JSON.parse(JSON.stringify(INITIAL_UPSTREAMS)),
+  agents: JSON.parse(JSON.stringify(INITIAL_AGENTS)),
+  committedSnapshot: null
+};
+state.committedSnapshot = JSON.stringify({ upstreams: state.upstreams, agents: state.agents, noCrossTierFailover: state.noCrossTierFailover });
+
+function markDirty() {
+  state.dirtyCount += 1;
+  renderTopbar();
+}
+
+function setAppMode(mode) {
+  state.mode = mode;
+  document.getElementById('btnModePersonal').className = 'mode-btn' + (mode === 'personal' ? ' active personal' : '');
+  document.getElementById('btnModeEnterprise').className = 'mode-btn' + (mode === 'enterprise' ? ' active enterprise' : '');
+  const sc = document.getElementById('storageCard');
+  if (mode === 'personal') {
+    sc.innerHTML = `<strong>Local · RocksDB (4 CFs)</strong><div>IPC: <span class="mono">~/.lexweir/ctl.sock</span></div><div style="color: var(--text-muted); margin-top: 2px;">Data Plane: RCU 只读快照</div>`;
+    showToast('已切换至 Personal · Local 模式（全部字段可编辑）');
+  } else {
+    sc.innerHTML = `<strong style="color:#c7d2fe">Enterprise · Managed</strong><div>Policy: <span class="mono">corp-sec-v4</span> (SSO)</div><div style="color: var(--text-muted); margin-top: 2px;">后端: ControlPlane → MongoDB</div>`;
+    showToast('已切换至 Enterprise · Managed 模式（已启用只读/受限字段锁定）');
+  }
+  renderAll();
+}
+
+function switchPage(page) {
+  state.page = page;
+  document.getElementById('navPools').classList.toggle('active', page === 'pools');
+  document.getElementById('navAgents').classList.toggle('active', page === 'agents');
+  if (page === 'pools') {
+    state.selectedAgentId = null;
+  } else {
+    state.selectedUpstreamId = null;
+    if (!state.selectedAgentId) state.selectedAgentId = 'zcode';
+  }
+  renderAll();
+}
+
+function toggleKillSwitch() {
+  state.killed = !state.killed;
+  const btn = document.getElementById('btnKillSwitch');
+  const pill = document.getElementById('gatewayStatus');
+  const banner = document.getElementById('killedBanner');
+  btn.classList.toggle('active', state.killed);
+  btn.textContent = state.killed ? '⏻ 已断流 (点击恢复)' : '⏻ Kill Switch';
+  pill.classList.toggle('killed', state.killed);
+  banner.classList.toggle('show', state.killed);
+  document.getElementById('gatewayStatusText').innerHTML = state.killed
+    ? `Killed (Fail-Closed · <span class="mono">503</span>)`
+    : `Running · <span class="mono">127.0.0.1:3425</span> · <span class="mono" id="revText">rev #${state.rev}</span>`;
+  showToast(state.killed ? '紧急断流已激活：所有流量 fail-closed 返回 503' : '网关已恢复转发');
+}
+
+function renderTopbar() {
+  const pill = document.getElementById('dirtyPill');
+  pill.classList.toggle('show', state.dirtyCount > 0);
+  document.getElementById('dirtyCount').textContent = state.dirtyCount;
+  document.getElementById('navPoolsCount').textContent = state.upstreams.length;
+  const driftCount = state.agents.filter(a => a.attach_mode === 'drift').length;
+  const danglingCount = state.agents.filter(a => !getUpstream(a.default_upstream) || !getUpstream(a.default_upstream).enabled).length;
+  const badge = document.getElementById('navAgentsWarn');
+  if (danglingCount > 0) {
+    badge.className = 'nav-badge';
+    badge.style.background = 'var(--red-soft)';
+    badge.style.color = 'var(--red)';
+    badge.textContent = `${danglingCount} 悬空`;
+  } else if (driftCount > 0) {
+    badge.className = 'nav-badge warn';
+    badge.style = '';
+    badge.textContent = `${driftCount} 漂移`;
+  } else {
+    badge.className = 'nav-badge';
+    badge.style = '';
+    badge.textContent = state.agents.length;
+  }
+}
+
+function discardChanges() {
+  const snap = JSON.parse(state.committedSnapshot);
+  state.upstreams = snap.upstreams;
+  state.agents = snap.agents;
+  state.noCrossTierFailover = snap.noCrossTierFailover;
+  state.dirtyCount = 0;
+  renderAll();
+  showToast('已放弃未发布的草稿变更');
+}
+
+function applyChanges() {
+  // Validate dangling upstream references
+  const broken = state.agents.filter(a => {
+    const up = getUpstream(a.default_upstream);
+    return !up || !up.enabled;
+  });
+  if (broken.length > 0) {
+    openModal(
+      '⚠️ 策略校验失败（已保留旧快照 rev #' + state.rev + '）',
+      `<div class="callout err"><strong>引用完整性错误：</strong> 以下 Agent 路由引用的默认上游已被删除或禁用，按 <span class="mono">TestBrokenFileIsKept</span> 契约拒绝发布：</div>
+       <div class="code-block">${broken.map(a => `routes[agent=${a.id}].default_upstream = "${a.default_upstream}" → 不可用`).join('\n')}</div>
+       <div>正在进行的 SSE 流未受影响。请先修复上述 Agent 的默认上游后再应用。</div>`,
+      `<button class="btn btn-primary" onclick="closeModal(); switchPage('agents'); selectAgent('${broken[0].id}')">定位到 ${broken[0].name}</button>`
+    );
+    return;
+  }
+  state.rev += 1;
+  state.dirtyCount = 0;
+  state.committedSnapshot = JSON.stringify({ upstreams: state.upstreams, agents: state.agents, noCrossTierFailover: state.noCrossTierFailover });
+  if (!state.killed) {
+    document.getElementById('gatewayStatusText').innerHTML = `Running · <span class="mono">127.0.0.1:3425</span> · <span class="mono" id="revText">rev #${state.rev}</span>`;
+  }
+  renderAll();
+  showToast(`✓ 校验通过，已通过 SIGHUP 原子切换至 RCU 快照 rev #${state.rev} (0.4ms)`);
+}
+
+function getUpstream(id) {
+  return state.upstreams.find(u => u.id === id);
+}
+function getTier(id) {
+  return TIERS.find(t => t.id === id);
+}
+
+function renderAll() {
+  renderTopbar();
+  if (state.page === 'pools') {
+    renderPoolsPage();
+    renderUpstreamDrawer();
+  } else {
+    renderAgentsPage();
+    renderAgentDrawer();
+  }
+}
+
+/* ==================== PAGE 1: POOLS & TRUST TIERS ==================== */
+function renderPoolsPage() {
+  const isEnt = state.mode === 'enterprise';
+  const canvas = document.getElementById('mainCanvas');
+  let html = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">账号池与信任分级 (Pools & Trust Tiers)</div>
+        <div class="page-sub">按安全信任域隔离多账号池；常规流量可自由轮询，高敏流量硬锁在高信任域。</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="probeAll()">⚡ 全部轻探活</button>
+        <button class="btn btn-primary" onclick="addUpstream()">+ 添加上游账号</button>
+      </div>
+    </div>
+
+    <div class="guardrail-bar">
+      <div class="guardrail-left">
+        <div class="shield-ico">🛡️</div>
+        <div>
+          <div class="guardrail-title">
+            禁止高敏流量跨级 Failover
+            ${isEnt ? '<span class="chip lock" title="由企业策略 [corp-sec-v4] 强制锁定，仅管理员可修改">🔒 企业强制锁定</span>' : '<span class="chip ok">Fail-Closed</span>'}
+          </div>
+          <div class="guardrail-desc">命中 <span class="mono">@confidential</span> / <span class="mono">.env.prod</span> / PEM 私钥时硬锁在 Tier 0~1，绝不自动降级到 Tier 2~3（否则返回 <span class="mono">403</span>）。</div>
+        </div>
+      </div>
+      <button class="switch ${state.noCrossTierFailover ? 'on' : ''} ${isEnt ? 'locked' : ''}"
+        onclick="toggleGlobalGuardrail()"
+        title="${isEnt ? '由企业策略 [corp-sec-v4] 强制锁定，仅管理员可修改' : '切换全局高敏防跨级护栏'}"></button>
+    </div>
+  `;
+
+  TIERS.forEach(tier => {
+    const items = state.upstreams.filter(u => u.tier === tier.id);
+    html += `
+      <section class="tier-lane">
+        <div class="tier-header">
+          <div class="tier-header-left">
+            <span class="tier-pill ${tier.cls}">${tier.code} · ${tier.name}</span>
+            <span class="tier-rule-note">${tier.desc}</span>
+          </div>
+          <span class="mono" style="color:var(--text-muted)">${items.length} 个上游</span>
+        </div>
+        <div class="tier-list">
+          ${items.length === 0 ? `<div style="padding:10px; color:var(--text-muted); font-size:12px;">当前信任域暂无上游账号</div>` : ''}
+          ${items.map(u => {
+            const locked = isEnt && u.enterpriseOwned;
+            const selected = state.selectedUpstreamId === u.id;
+            const hCls = u.health === 'ok' ? 'h-ok' : (u.health === 'warn' ? 'h-warn' : 'h-err');
+            return `
+              <div class="upstream-card ${selected ? 'selected' : ''} ${!u.enabled ? 'disabled-card' : ''}" onclick="selectUpstream('${u.id}')">
+                <div class="up-row">
+                  <div class="up-left">
+                    <span class="drag-handle" title="调整优先级">⋮⋮</span>
+                    <span class="health-dot ${hCls}"></span>
+                    <div>
+                      <div class="up-title">
+                        <span class="mono" style="font-size:13px">${u.id}</span>
+                        <span class="chip">${u.protocol}</span>
+                        <span class="chip">${u.tool_mode}</span>
+                        ${u.plugin ? `<span class="chip plugin">plugin: ${u.plugin}</span>` : ''}
+                        ${locked ? `<span class="chip lock" title="由企业策略 [corp-sec-v4] 强制锁定">🔒 企业托管</span>` : ''}
+                        ${u.health === 'warn' ? `<span class="chip cooldown">429 冷却中</span>` : ''}
+                      </div>
+                      <div class="up-meta">
+                        <span class="mono">${u.tls ? 'https' : 'http'}://${u.host}:${u.port}${u.base_path_prefix}</span>
+                        <span>·</span>
+                        <span>auth: <span class="mono">${u.auth_mode}</span></span>
+                        <span>·</span>
+                        <span>权重 ${u.weight}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="up-actions" onclick="event.stopPropagation()">
+                    <span class="latency">${u.latency !== null ? u.latency + 'ms' : '--'}</span>
+                    <button class="btn btn-sm" onclick="probeOne('${u.id}')">测速</button>
+                    <button class="switch ${u.enabled ? 'on' : ''} ${locked ? 'locked' : ''}"
+                      onclick="toggleUpstreamEnabled('${u.id}')"
+                      title="${locked ? '企业托管上游不可本地禁用' : '启用/停用'}"></button>
+                  </div>
+                </div>
+                ${u.errorMsg ? `
+                  <div class="inline-error" onclick="event.stopPropagation()">
+                    <span>⚠️ ${u.errorMsg}</span>
+                    ${u.health === 'err' ? `<button class="btn btn-sm" onclick="fixCookieDemo('${u.id}')">从剪贴板更新 Cookie</button>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  });
+
+  canvas.innerHTML = html;
+}
+
+function toggleGlobalGuardrail() {
+  if (state.mode === 'enterprise') {
+    showToast('🔒 由企业策略 [corp-sec-v4] 强制锁定，仅管理员可修改');
+    return;
+  }
+  state.noCrossTierFailover = !state.noCrossTierFailover;
+  markDirty();
+  renderAll();
+}
+
+function selectUpstream(id) {
+  state.selectedUpstreamId = id;
+  renderAll();
+}
+
+function toggleUpstreamEnabled(id) {
+  const u = getUpstream(id);
+  if (state.mode === 'enterprise' && u.enterpriseOwned) {
+    showToast('🔒 企业下发的高信任域上游不可本地停用');
+    return;
+  }
+  u.enabled = !u.enabled;
+  markDirty();
+  renderAll();
+}
+
+function probeOne(id) {
+  const u = getUpstream(id);
+  showToast(`正在轻探活 ${u.id} (/v1/models / session)…`);
+  setTimeout(() => {
+    if (u.health === 'err') {
+      u.latency = null;
+      showToast(`${u.id} 探测失败：401 Unauthorized`);
+    } else {
+      u.latency = Math.floor(35 + Math.random() * 190);
+      u.health = 'ok';
+      u.errorMsg = '';
+      showToast(`${u.id} 连通正常 (${u.latency}ms)`);
+    }
+    renderAll();
+  }, 350);
+}
+
+function probeAll() {
+  showToast('正在对全部启用上游执行轻量探活（不消耗推理 Token）…');
+  setTimeout(() => {
+    state.upstreams.forEach(u => {
+      if (u.enabled && u.health !== 'err') {
+        u.latency = Math.floor(35 + Math.random() * 180);
+      }
+    });
+    renderAll();
+    showToast('探活完成：5 个正常/冷却，1 个需更新凭证');
+  }, 450);
+}
+
+function fixCookieDemo(id) {
+  const u = getUpstream(id);
+  u.health = 'ok';
+  u.latency = 136;
+  u.errorMsg = '';
+  u.credMask = 'cookie-••••new9';
+  markDirty();
+  renderAll();
+  showToast(`已从剪贴板安全导入新 Cookie 至 ${u.id}（加密写入 Keychain / cf_config）`);
+}
+
+function addUpstream() {
+  const newId = 'custom_pool_' + (state.upstreams.length + 1);
+  state.upstreams.push({
+    id: newId, tier: 'personal_paid', plugin: '', host: 'api.example.com', port: 443, tls: true,
+    base_path_prefix: '/v1', protocol: 'openai_chat', tool_mode: 'native', auth_mode: 'replace',
+    credMask: '未配置', weight: 100, cooldown_sec: 60, enabled: true, health: 'ok', latency: null,
+    enterpriseOwned: false, errorMsg: ''
+  });
+  state.selectedUpstreamId = newId;
+  markDirty();
+  renderAll();
+  showToast(`已新建草稿上游 ${newId}`);
+}
+
+function renderUpstreamDrawer() {
+  const drawer = document.getElementById('rightDrawer');
+  const u = getUpstream(state.selectedUpstreamId);
+  if (!u) {
+    drawer.classList.add('hidden');
+    return;
+  }
+  drawer.classList.remove('hidden');
+  const locked = state.mode === 'enterprise' && u.enterpriseOwned;
+  const isTier3 = u.tier === 'web_session_sidecar';
+
+  drawer.innerHTML = `
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span>编辑上游</span>
+        <span class="mono" style="color:var(--accent)">${u.id}</span>
+        ${locked ? '<span class="chip lock">🔒 只读</span>' : ''}
+      </div>
+      <button class="btn btn-sm btn-ghost" onclick="state.selectedUpstreamId=null; renderAll()">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      ${locked ? `<div class="callout info">🔒 该上游由企业策略 <strong>[corp-sec-v4]</strong> 下发并强制锁定。你可以查看配置或执行测速，但无法修改连接地址、凭证或删除。</div>` : ''}
+
+      <div class="form-section">
+        <div class="section-label"><span>基础标识</span></div>
+        <div class="field">
+          <label>上游 ID <span class="mono" style="color:var(--text-muted)">upstreams[].id</span></label>
+          <input type="text" value="${u.id}" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'id', this.value)" />
+        </div>
+        <div class="field">
+          <label>所属信任域 <span class="mono" style="color:var(--text-muted)">trust_tier</span></label>
+          <select ${locked ? 'disabled' : ''} onchange="changeUpstreamTier('${u.id}', this.value)">
+            ${TIERS.map(t => {
+              const dis = state.mode === 'enterprise' && (t.id === 'local_private' || t.id === 'enterprise_zdr') && !u.enterpriseOwned;
+              return `<option value="${t.id}" ${u.tier === t.id ? 'selected' : ''} ${dis ? 'disabled' : ''}>${t.code} · ${t.name}${dis ? ' (仅管理员)' : ''}</option>`;
+            }).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>内置插件托管 <span class="mono" style="color:var(--text-muted)">plugin</span></label>
+          <select ${locked ? 'disabled' : ''} onchange="updateUpstreamPlugin('${u.id}', this.value)">
+            <option value="" ${u.plugin === '' ? 'selected' : ''}>无（直连外部上游）</option>
+            <option value="gemini-web" ${u.plugin === 'gemini-web' ? 'selected' : ''}>gemini-web (本地 Sidecar 127.0.0.1:4982)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-label"><span>连接与协议</span></div>
+        <div class="field-row">
+          <div class="field">
+            <label>Host</label>
+            <input type="text" value="${u.host}" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'host', this.value)" />
+          </div>
+          <div class="field">
+            <label>Port & TLS</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="number" value="${u.port}" min="1" max="65535" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'port', Number(this.value))" />
+              <label style="white-space:nowrap; cursor:pointer;">
+                <input type="checkbox" ${u.tls ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'tls', this.checked)" /> TLS
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Base Path <span class="mono" style="color:var(--text-muted)">base_path_prefix</span></label>
+          <input type="text" value="${u.base_path_prefix}" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'base_path_prefix', this.value)" />
+        </div>
+        <div class="field">
+          <label>上游协议 <span class="mono" style="color:var(--text-muted)">protocol</span></label>
+          <select ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'protocol', this.value)">
+            <option value="openai_chat" ${u.protocol === 'openai_chat' ? 'selected' : ''}>openai_chat</option>
+            <option value="openai_responses" ${u.protocol === 'openai_responses' ? 'selected' : ''}>openai_responses</option>
+            <option value="anthropic_messages" ${u.protocol === 'anthropic_messages' ? 'selected' : ''}>anthropic_messages</option>
+            <option value="gemini_generate" ${u.protocol === 'gemini_generate' ? 'selected' : ''}>gemini_generate</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>工具调用模式 <span class="mono" style="color:var(--text-muted)">tool_mode</span></label>
+          <div class="segmented">
+            <button class="seg-btn ${u.tool_mode === 'native' ? 'active' : ''}" ${locked ? 'disabled' : ''} onclick="updateUpstreamField('${u.id}', 'tool_mode', 'native')">native</button>
+            <button class="seg-btn ${u.tool_mode === 'xml_shim' ? 'active' : ''}" ${locked ? 'disabled' : ''} onclick="updateUpstreamField('${u.id}', 'tool_mode', 'xml_shim')">xml_shim (PromptToolShim)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-label"><span>鉴权与凭证（只写不回显）</span></div>
+        <div class="field">
+          <label>鉴权模式 ${isTier3 ? '<span class="lock-hint">🔒 Tier 3 强制 replace</span>' : ''}</label>
+          <select ${locked || isTier3 ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'auth_mode', this.value)">
+            <option value="replace" ${u.auth_mode === 'replace' ? 'selected' : ''}>replace（剥离下游头并替换网关凭证）</option>
+            <option value="passthrough" ${u.auth_mode === 'passthrough' ? 'selected' : ''}>passthrough（透传客户端凭证）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>当前凭证掩码 <span class="mono">${u.credMask}</span></label>
+          <div style="display:flex; gap:6px;">
+            <input type="password" placeholder="输入新 API Key / Cookie（写入 Keychain）" ${locked ? 'disabled' : ''} />
+            ${isTier3 ? `<button class="btn btn-sm" ${locked ? 'disabled' : ''} onclick="fixCookieDemo('${u.id}')">剪贴板导入</button>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-label"><span>池化与限流冷却</span></div>
+        <div class="field-row">
+          <div class="field">
+            <label>轮询权重 (weight)</label>
+            <input type="number" value="${u.weight}" min="1" max="1000" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'weight', Number(this.value))" />
+          </div>
+          <div class="field">
+            <label>429 冷却秒数</label>
+            <input type="number" value="${u.cooldown_sec}" min="5" max="3600" ${locked ? 'disabled' : ''} onchange="updateUpstreamField('${u.id}', 'cooldown_sec', Number(this.value))" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button class="btn btn-danger btn-sm" ${locked ? 'disabled' : ''} onclick="deleteUpstream('${u.id}')">删除上游</button>
+      <button class="btn btn-sm" onclick="probeOne('${u.id}')">⚡ 立即测速</button>
+    </div>
+  `;
+}
+
+function updateUpstreamField(id, key, val) {
+  const u = getUpstream(id);
+  if (!u) return;
+  if (key === 'id' && val && val !== id) {
+    state.agents.forEach(a => { if (a.default_upstream === id) a.default_upstream = val; });
+    u.id = val;
+    state.selectedUpstreamId = val;
+  } else {
+    u[key] = val;
+  }
+  markDirty();
+  renderAll();
+}
+
+function updateUpstreamPlugin(id, plugin) {
+  const u = getUpstream(id);
+  u.plugin = plugin;
+  if (plugin === 'gemini-web') {
+    u.host = '127.0.0.1';
+    u.port = 4982;
+    u.tls = false;
+    u.tool_mode = 'xml_shim';
+    u.tier = 'web_session_sidecar';
+    u.auth_mode = 'replace';
+  }
+  markDirty();
+  renderAll();
+}
+
+function changeUpstreamTier(id, newTier) {
+  const u = getUpstream(id);
+  const oldTierObj = getTier(u.tier);
+  const newTierObj = getTier(newTier);
+  const referencingAgents = state.agents.filter(a => a.default_upstream === id);
+
+  if (oldTierObj.confidential && !newTierObj.confidential && referencingAgents.length > 0) {
+    openModal(
+      '⚠️ 信任域降级安全确认',
+      `<div class="callout warn">你正在将 <strong>${u.id}</strong> 从 <strong>${oldTierObj.code}</strong> 降级至 <strong>${newTierObj.code}</strong>。</div>
+       <div>当前有 <strong>${referencingAgents.length}</strong> 条 Agent 路由（${referencingAgents.map(a => `<span class="mono">${a.name}</span>`).join('、')}）将其作为默认上游。降级后，这些 Agent 在处理 <span class="mono">@confidential</span> 文件时将触发 <span class="mono">403 fail-closed</span> 阻断。</div>`,
+      `<button class="btn" onclick="closeModal(); renderAll()">取消</button>
+       <button class="btn btn-danger" onclick="confirmTierChange('${id}', '${newTier}')">确认降级</button>`
+    );
+    return;
+  }
+  confirmTierChange(id, newTier);
+}
+
+function confirmTierChange(id, newTier) {
+  const u = getUpstream(id);
+  u.tier = newTier;
+  if (newTier === 'web_session_sidecar') u.auth_mode = 'replace';
+  closeModal();
+  markDirty();
+  renderAll();
+}
+
+function deleteUpstream(id) {
+  const refs = state.agents.filter(a => a.default_upstream === id);
+  state.upstreams = state.upstreams.filter(u => u.id !== id);
+  state.selectedUpstreamId = null;
+  markDirty();
+  renderAll();
+  if (refs.length > 0) {
+    showToast(`已删除 ${id}（注意：${refs.length} 个 Agent 路由出现悬空引用，发布前需修复）`);
+  } else {
+    showToast(`已删除上游 ${id}`);
+  }
+}
+
+/* ==================== PAGE 2: AGENTS & ROUTING ==================== */
+function renderAgentsPage() {
+  const isEnt = state.mode === 'enterprise';
+  const canvas = document.getElementById('mainCanvas');
+
+  let html = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Agent 接入与路由 (Agents & Routing)</div>
+        <div class="page-sub">支持零侵入 <span class="mono">lexweir wrap</span> 与可逆托管双模式；配置变更编译为 RCU 路由快照。</div>
+      </div>
+    </div>
+    <div class="agent-grid">
+  `;
+
+  state.agents.forEach(a => {
+    const up = getUpstream(a.default_upstream);
+    const tier = up ? getTier(up.tier) : null;
+    const isDangling = !up || !up.enabled;
+    const isDrift = a.attach_mode === 'drift';
+    const isSelected = state.selectedAgentId === a.id;
+    const entBlocked = isEnt && a.enterprise_restricted;
+
+    let statusBadge = `<span class="chip">未接入</span>`;
+    if (entBlocked) statusBadge = `<span class="chip lock">🔒 企业已禁用</span>`;
+    else if (isDangling) statusBadge = `<span class="chip err">上游不可用 (fail-closed)</span>`;
+    else if (a.attach_mode === 'wrap') statusBadge = `<span class="chip ok">Wrap 零侵入</span>`;
+    else if (a.attach_mode === 'managed') statusBadge = `<span class="chip blue">已托管 · 可无痕还原</span>`;
+    else if (a.attach_mode === 'drift') statusBadge = `<span class="chip err" style="background:var(--orange-soft);color:var(--orange);border-color:rgba(251,146,60,0.45)">⚠️ 配置已漂移</span>`;
+
+    const modelSummary = [
+      a.override_model || '透传客户端模型',
+      a.reasoning_model_suffix ? a.reasoning_model_suffix : (a.reasoning_override_model ? `思考→${a.reasoning_override_model}` : ''),
+      a.reasoning_effort_max ? `max:${a.reasoning_effort_max}` : ''
+    ].filter(Boolean).join(' · ');
+
+    html += `
+      <div class="agent-card ${isSelected ? 'selected' : ''} ${isDrift ? 'drift' : ''} ${isDangling ? 'dangling' : ''}"
+           style="${entBlocked ? 'opacity:0.55' : ''}"
+           onclick="selectAgent('${a.id}')">
+        <div class="agent-head">
+          <div class="agent-id-wrap">
+            <div class="agent-icon">${a.icon}</div>
+            <div>
+              <div class="agent-name">${a.name}</div>
+              <div style="font-size:11px; color:var(--text-muted)">agent: <span class="mono">${a.id}</span></div>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <div class="agent-endpoint" onclick="event.stopPropagation(); copyText('${a.endpoint}')">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${a.endpoint}</span>
+          <span style="color:var(--accent); cursor:pointer;">复制</span>
+        </div>
+
+        <div class="route-summary">
+          <div class="route-summary-row">
+            <span style="color:var(--text-muted)">默认上游</span>
+            <span style="display:flex; align-items:center; gap:5px;">
+              <span class="mono" style="color:${isDangling ? 'var(--red)' : 'var(--text-primary)'}">${a.default_upstream}</span>
+              ${tier ? `<span class="tier-pill ${tier.cls}" style="font-size:10px; padding:0 5px;">${tier.code}</span>` : ''}
+            </span>
+          </div>
+          <div class="route-summary-row">
+            <span style="color:var(--text-muted)">模型与思考</span>
+            <span class="mono" style="color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;">${modelSummary}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  canvas.innerHTML = html;
+}
+
+function selectAgent(id) {
+  state.selectedAgentId = id;
+  renderAll();
+}
+
+function renderAgentDrawer() {
+  const drawer = document.getElementById('rightDrawer');
+  const a = state.agents.find(x => x.id === state.selectedAgentId);
+  if (!a) {
+    drawer.classList.add('hidden');
+    return;
+  }
+  drawer.classList.remove('hidden');
+  const isEnt = state.mode === 'enterprise';
+  const entBlocked = isEnt && a.enterprise_restricted;
+
+  // Compute live preview
+  const baseModel = a.override_model || 'gpt-5.3 / claude-sonnet-4 (客户端原值)';
+  let thinkModel = a.reasoning_override_model || a.override_model || 'claude-sonnet-4';
+  if (a.reasoning_model_suffix && !thinkModel.endsWith(a.reasoning_model_suffix)) {
+    thinkModel += a.reasoning_model_suffix;
+  }
+  const effortNote = a.reasoning_effort_max && a.reasoning_effort_max !== 'xhigh'
+    ? `clamped xhigh → ${a.reasoning_effort_max}`
+    : '保持 xhigh (不钳位)';
+
+  let tabContent = '';
+  if (state.agentDrawerTab === 'route') {
+    tabContent = `
+      ${entBlocked ? `<div class="callout err">🔒 企业策略 <strong>[corp-sec-v4]</strong> 禁止使用未审批客户端 <strong>${a.name}</strong>。</div>` : ''}
+      ${isEnt && !entBlocked ? `<div class="callout info">🔒 企业模式（Constrained）：你可在授权信任域内自由切换上游与模型，但高敏最低要求与思考上限由企业锁定。</div>` : ''}
+
+      <div class="form-section">
+        <div class="section-label"><span>上游与信任域路由</span></div>
+        <div class="field">
+          <label>默认上游 <span class="mono" style="color:var(--text-muted)">default_upstream</span></label>
+          <select ${entBlocked ? 'disabled' : ''} onchange="updateAgentField('${a.id}', 'default_upstream', this.value)">
+            ${TIERS.map(t => {
+              const ups = state.upstreams.filter(u => u.tier === t.id);
+              if (!ups.length) return '';
+              const tierDisabledInEnt = isEnt && a.id === 'claude' && !t.confidential;
+              return `<optgroup label="${t.code} · ${t.name}${tierDisabledInEnt ? ' (企业策略受限)' : ''}">
+                ${ups.map(u => `<option value="${u.id}" ${a.default_upstream === u.id ? 'selected' : ''} ${tierDisabledInEnt ? 'disabled' : ''}>${u.id} ${u.enabled ? '' : '(已停用)'}</option>`).join('')}
+              </optgroup>`;
+            }).join('')}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>普通流量允许的信任域</label>
+          <div class="tier-checks">
+            ${TIERS.map(t => {
+              const checked = a.allowed_tiers.includes(t.id);
+              const lockOpt = entBlocked || (isEnt && a.id === 'claude' && !t.confidential);
+              return `
+                <label class="check-pill ${lockOpt ? 'locked-opt' : ''}">
+                  <input type="checkbox" ${checked ? 'checked' : ''} ${lockOpt ? 'disabled' : ''}
+                    onchange="toggleAgentTier('${a.id}', '${t.id}', this.checked)" />
+                  <span>${t.code} ${t.name.split(' ')[0]}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="field">
+          <label>高敏流量 (@confidential) 最低要求 ${isEnt ? '<span class="lock-hint">🔒 企业锁定</span>' : ''}</label>
+          <select ${isEnt || entBlocked ? 'disabled' : ''} onchange="updateAgentField('${a.id}', 'confidential_min_tier', this.value)">
+            <option value="local_private" ${a.confidential_min_tier === 'local_private' ? 'selected' : ''}>Tier 0 · 仅本地/内网私有</option>
+            <option value="enterprise_zdr" ${a.confidential_min_tier === 'enterprise_zdr' ? 'selected' : ''}>Tier 1 · 企业零留存 (ZDR) 及以上</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-label"><span>模型与 Reasoning 映射</span></div>
+        <div class="field">
+          <label>无条件覆盖模型 <span class="mono" style="color:var(--text-muted)">override_model</span></label>
+          <input type="text" placeholder="留空则透传原 model" value="${a.override_model}" ${entBlocked ? 'disabled' : ''} oninput="updateAgentField('${a.id}', 'override_model', this.value, true)" />
+        </div>
+        <div class="field">
+          <label>仅思考请求覆盖 <span class="mono" style="color:var(--text-muted)">reasoning_override_model</span></label>
+          <input type="text" placeholder="如 gemini-3.1-pro-thinking (优先级更高)" value="${a.reasoning_override_model}" ${entBlocked ? 'disabled' : ''} oninput="updateAgentField('${a.id}', 'reasoning_override_model', this.value, true)" />
+        </div>
+        <div class="field">
+          <label>思考模型后缀 <span class="mono" style="color:var(--text-muted)">reasoning_model_suffix</span></label>
+          <input type="text" placeholder="如 @think=high 或 -thinking" value="${a.reasoning_model_suffix}" ${entBlocked ? 'disabled' : ''} oninput="updateAgentField('${a.id}', 'reasoning_model_suffix', this.value, true)" />
+        </div>
+        <div class="field">
+          <label>思考档位上限 <span class="mono" style="color:var(--text-muted)">reasoning_effort_max</span> ${isEnt ? '<span class="lock-hint">🔒 企业锁定</span>' : ''}</label>
+          <div class="segmented">
+            ${['', 'low', 'medium', 'high', 'xhigh'].map(v => `
+              <button class="seg-btn ${a.reasoning_effort_max === v ? 'active' : ''}" ${isEnt || entBlocked ? 'disabled' : ''}
+                onclick="updateAgentField('${a.id}', 'reasoning_effort_max', '${v}')">${v || '不限'}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-box-title">实时生效预览 (Live Route Preview)</div>
+        <div class="preview-line">普通请求 → ${baseModel}</div>
+        <div class="preview-line" style="color:#6ee7b7">带 xhigh 思考请求 → ${thinkModel} (${effortNote})</div>
+      </div>
+    `;
+  } else {
+    // Tab B: Attach Mode
+    tabContent = `
+      ${a.attach_mode === 'drift' ? `
+        <div class="callout warn">
+          <strong>⚠️ 检测到外部配置漂移（Drift）</strong><br/>
+          <span class="mono">${a.config_path}</span> 的 SHA-256 与托管记录不符（可能被手动编辑过）。LexWeir 绝不静默覆盖你的改动：
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="showDriftDiff('${a.id}')">查看 Diff</button>
+            <button class="btn btn-sm btn-primary" onclick="resolveDrift('${a.id}', 'managed')">覆盖为托管配置</button>
+            <button class="btn btn-sm btn-danger" onclick="resolveDrift('${a.id}', 'unattached')">还原托管前备份</button>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="form-section">
+        <div class="section-label"><span>模式 1：Wrap 零侵入模式（默认推荐）</span><span class="chip ok">0 磁盘改写</span></div>
+        <div style="font-size:12px; color:var(--text-secondary);">通过内存环境变量拉起子进程，不触碰外部 Agent 配置文件。</div>
+        <div class="code-block">${a.wrap_cmd}</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="copyText('${a.wrap_cmd}')">复制命令</button>
+          <button class="btn btn-sm" onclick="showToast('已调用系统默认终端运行：${a.wrap_cmd}')">在默认终端启动</button>
+        </div>
+        <div class="field" style="margin-top:4px;">
+          <label>将注入的内存环境变量预览</label>
+          <div class="code-block" style="font-size:11px; color:var(--text-secondary)">${a.env_preview}</div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-label"><span>模式 2：可逆托管模式 (Opt-In)</span></div>
+        <div style="font-size:12px; color:var(--text-secondary);">
+          目标文件：<span class="mono">${a.config_path}</span><br/>
+          写入前将原文件与 SHA-256 完整备份至 RocksDB <span class="mono">cf_config</span>，随时可一键无痕还原。
+        </div>
+        ${a.attach_mode === 'managed' ? `
+          <div class="callout info">
+            ✓ 当前已处于托管状态 · 原始备份 SHA-256: <span class="mono">${a.backup_sha}</span>
+          </div>
+          <button class="btn btn-danger" onclick="restoreAgentConfig('${a.id}')">↩ 一键无痕还原原始配置</button>
+        ` : `
+          <button class="btn" ${entBlocked ? 'disabled' : ''} onclick="openManageDiffModal('${a.id}')">预览 Diff 并备份托管…</button>
+        `}
+      </div>
+    `;
+  }
+
+  drawer.innerHTML = `
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span>${a.name}</span>
+        <span class="mono" style="color:var(--text-muted); font-size:12px;">/agent/${a.id}</span>
+      </div>
+      <button class="btn btn-sm btn-ghost" onclick="state.selectedAgentId=null; renderAll()">✕</button>
+    </div>
+    <div class="drawer-tabs">
+      <button class="drawer-tab ${state.agentDrawerTab === 'route' ? 'active' : ''}" onclick="state.agentDrawerTab='route'; renderAgentDrawer()">路由与思考映射</button>
+      <button class="drawer-tab ${state.agentDrawerTab === 'attach' ? 'active' : ''}" onclick="state.agentDrawerTab='attach'; renderAgentDrawer()">接入方式 (${a.attach_mode === 'drift' ? '⚠️ 漂移' : (a.attach_mode === 'managed' ? '已托管' : 'Wrap')})</button>
+    </div>
+    <div class="drawer-body">${tabContent}</div>
+  `;
+}
+
+function updateAgentField(id, key, val, soft) {
+  const a = state.agents.find(x => x.id === id);
+  a[key] = val;
+  if (!soft) {
+    markDirty();
+    renderAll();
+  } else {
+    if (state.dirtyCount === 0) markDirty();
+    renderAgentsPage();
+    // Update live preview without losing input focus
+    const box = document.querySelector('.preview-box');
+    if (box) {
+      const baseModel = a.override_model || 'gpt-5.3 / claude-sonnet-4 (客户端原值)';
+      let thinkModel = a.reasoning_override_model || a.override_model || 'claude-sonnet-4';
+      if (a.reasoning_model_suffix && !thinkModel.endsWith(a.reasoning_model_suffix)) thinkModel += a.reasoning_model_suffix;
+      const effortNote = a.reasoning_effort_max && a.reasoning_effort_max !== 'xhigh'
+        ? `clamped xhigh → ${a.reasoning_effort_max}`
+        : '保持 xhigh (不钳位)';
+      box.innerHTML = `
+        <div class="preview-box-title">实时生效预览 (Live Route Preview)</div>
+        <div class="preview-line">普通请求 → ${baseModel}</div>
+        <div class="preview-line" style="color:#6ee7b7">带 xhigh 思考请求 → ${thinkModel} (${effortNote})</div>
+      `;
+    }
+  }
+}
+
+function toggleAgentTier(id, tierId, checked) {
+  const a = state.agents.find(x => x.id === id);
+  if (checked && !a.allowed_tiers.includes(tierId)) a.allowed_tiers.push(tierId);
+  if (!checked) a.allowed_tiers = a.allowed_tiers.filter(t => t !== tierId);
+  markDirty();
+  renderAll();
+}
+
+function openManageDiffModal(id) {
+  const a = state.agents.find(x => x.id === id);
+  openModal(
+    `预览变更并备份托管 — ${a.name}`,
+    `<div>即将把 <span class="mono">${a.config_path}</span> 备份至 RocksDB <span class="mono">cf_config</span>（带 SHA-256 校验），并写入以下变更：</div>
+     <div class="code-block"><span class="diff-del">- "baseUrl": "https://api.anthropic.com"</span><span class="diff-add">+ "baseUrl": "${a.endpoint}"</span></div>`,
+    `<button class="btn" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="confirmManageAgent('${a.id}')">备份并托管</button>`
+  );
+}
+
+function confirmManageAgent(id) {
+  const a = state.agents.find(x => x.id === id);
+  a.attach_mode = 'managed';
+  a.backup_sha = 'a81f4c09...3e21';
+  closeModal();
+  renderAll();
+  showToast(`已备份原配置并完成 ${a.name} 托管（随时可一键还原）`);
+}
+
+function restoreAgentConfig(id) {
+  const a = state.agents.find(x => x.id === id);
+  a.attach_mode = 'wrap';
+  a.backup_sha = '';
+  renderAll();
+  showToast(`已按 SHA-256 备份无痕还原 ${a.config_path}`);
+}
+
+function showDriftDiff(id) {
+  const a = state.agents.find(x => x.id === id);
+  openModal(
+    `外部配置漂移 Diff — ${a.config_path}`,
+    `<div>托管预期值与当前磁盘文件不一致：</div>
+     <div class="code-block"><span class="diff-del">- base_url = "${a.endpoint}"  # LexWeir 托管预期</span><span class="diff-add">+ base_url = "https://api.openai.com/v1"  # 检测到外部手动修改</span></div>`,
+    `<button class="btn" onclick="closeModal()">关闭</button>
+     <button class="btn btn-primary" onclick="resolveDrift('${a.id}', 'managed'); closeModal()">重新覆盖为托管配置</button>`
+  );
+}
+
+function resolveDrift(id, targetMode) {
+  const a = state.agents.find(x => x.id === id);
+  a.attach_mode = targetMode;
+  renderAll();
+  showToast(targetMode === 'managed' ? `已重新同步 ${a.config_path} 为托管配置` : `已还原 ${a.config_path} 至托管前备份`);
+}
+
+function copyText(text) {
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  showToast(`已复制：${text}`);
+}
+
+function openModal(title, bodyHtml, footHtml) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalFoot').innerHTML = footHtml;
+  document.getElementById('modalBackdrop').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('show');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+renderAll();
+</script>
+</body>
+</html>
