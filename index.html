@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LexWeir Prototypes — Issue 交互原型画廊与双链接基线生成器</title>
+<style>
+  :root {
+    --bg-canvas: #090b10;
+    --bg-surface: #121621;
+    --bg-surface-2: #181d2c;
+    --bg-surface-3: #1f2638;
+    --bg-input: #0d1018;
+    --border: #252c3f;
+    --border-strong: #353f59;
+    --text-primary: #eef1f8;
+    --text-secondary: #9ba5be;
+    --text-muted: #66718c;
+    --accent: #5b8cff;
+    --accent-hover: #759fff;
+    --accent-soft: rgba(91, 140, 255, 0.14);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.13);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --indigo: #818cf8;
+    --indigo-soft: rgba(129, 140, 248, 0.15);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --radius-sm: 7px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.42);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 380px at 18% -6%, rgba(91, 140, 255, 0.13), transparent 65%),
+      radial-gradient(760px 340px at 85% 0%, rgba(52, 211, 153, 0.08), transparent 60%),
+      var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .mono { font-family: var(--font-mono); }
+
+  /* Top Navigation Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(9, 11, 16, 0.82);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 650;
+    font-size: 14.5px;
+    letter-spacing: 0.1px;
+  }
+
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #5b8cff, #34d399);
+    color: #08101e;
+    font-weight: 800;
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 14px rgba(91, 140, 255, 0.28);
+  }
+
+  .brand-sub {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Container */
+  .container {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 36px 24px 64px;
+    flex: 1;
+  }
+
+  /* Hero Section */
+  .hero {
+    background: linear-gradient(180deg, rgba(24, 29, 44, 0.65), rgba(18, 22, 33, 0.9));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px 30px;
+    margin-bottom: 32px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .hero-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+  }
+  .pill.green { background: var(--green-soft); color: var(--green); border-color: rgba(52, 211, 153, 0.3); }
+  .pill.blue { background: var(--accent-soft); color: #9ec0ff; border-color: rgba(91, 140, 255, 0.32); }
+  .pill.indigo { background: var(--indigo-soft); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.32); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(251, 191, 36, 0.32); }
+
+  .hero h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.35;
+  }
+
+  .hero p {
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    max-width: 880px;
+  }
+
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    padding-top: 6px;
+  }
+
+  .spec-item {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 13px;
+  }
+
+  .spec-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+  }
+
+  .spec-val {
+    font-size: 12.5px;
+    color: var(--text-primary);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 550;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-surface-3); border-color: #4a5778; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #081124;
+    font-weight: 650;
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-secondary);
+  }
+  .btn-ghost:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+
+  /* Section Headers */
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .section-title {
+    font-size: 17px;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .section-sub {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .search-input {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 7px 12px;
+    font-size: 12.5px;
+    width: 250px;
+    outline: none;
+    transition: border-color 0.14s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* Prototype Gallery Grid */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .proto-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .proto-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .proto-card.guide-card {
+    background: rgba(18, 22, 33, 0.55);
+    border-style: dashed;
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .proto-card.guide-card:hover { transform: none; }
+
+  .card-top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .issue-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: #9ec0ff;
+    border: 1px solid rgba(91, 140, 255, 0.3);
+  }
+  .issue-link:hover { background: rgba(91, 140, 255, 0.24); }
+
+  .file-slug {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid rgba(52, 211, 153, 0.26);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .card-title {
+    font-size: 15.5px;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--text-primary);
+  }
+
+  .card-desc {
+    font-size: 12.8px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .guide-steps {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #c8d2e6;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+
+  /* Dual-Link Markdown Generator Panel */
+  .generator-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 26px 28px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .gen-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 22px;
+    margin-top: 18px;
+  }
+
+  @media (max-width: 880px) {
+    .gen-grid { grid-template-columns: 1fr; }
+    .search-input { width: 100%; }
+  }
+
+  .gen-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-hint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .text-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 9px 11px;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: border-color 0.14s;
+  }
+  .text-input.sans { font-family: var(--font-sans); }
+  .text-input:focus { border-color: var(--accent); }
+
+  .validation-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 5px;
+  }
+  .v-ok { background: var(--green-soft); color: var(--green); }
+  .v-warn { background: var(--amber-soft); color: var(--amber); }
+  .v-muted { background: var(--bg-surface-2); color: var(--text-muted); }
+
+  .preset-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+  }
+
+  .gen-output-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .output-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .output-head {
+    padding: 9px 13px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .md-pre {
+    padding: 13px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: #dbe4f5;
+    white-space: pre-wrap;
+    word-break: break-all;
+    user-select: all;
+  }
+
+  .resolved-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .resolved-row {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .resolved-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .resolved-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: block;
+  }
+
+  .resolved-url {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Footer */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 18px 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(18px);
+    background: #1f273b;
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 99;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">LW</span>
+      <span>LexWeir Prototypes</span>
+      <span class="brand-sub">交互原型画廊</span>
+    </div>
+    <nav class="top-links">
+      <a class="btn btn-sm btn-ghost" href="#gallery">已归档原型</a>
+      <a class="btn btn-sm btn-ghost" href="#generator">双链接生成器</a>
+      <a class="btn btn-sm btn-ghost" href="https://github.com/daivelvy/lexweir-prototypes" target="_blank" rel="noopener">原型仓库 ↗</a>
+      <a class="btn btn-sm" href="https://github.com/daivelvy/LexWeir/issues" target="_blank" rel="noopener">LexWeir Issues ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Hero Overview -->
+  <section class="hero">
+    <div class="hero-badges">
+      <span class="pill green">● GitHub Pages 静态直出 (.nojekyll)</span>
+      <span class="pill blue">纯 Magpie 模式 · 零 RFC 落盘污染</span>
+      <span class="pill indigo">零外部 CDN 依赖 · 零真实密钥</span>
+    </div>
+    <div>
+      <h1>LexWeir GitHub Issues 交互式 HTML/UI 原型托管画廊</h1>
+      <p style="margin-top: 8px;">
+        为主仓库 <span class="mono">daivelvy/LexWeir</span> 的 UI 与控制台类任务卡提供可点按验证的单文件交互原型。每份原型同时具备
+        <strong>GitHub Pages 在线交互预览</strong>（供人类直觉核对状态机）与
+        <strong>Commit SHA 锁定的 Raw 源码链接</strong>（供异步编码与评审 Agent 获取不可变需求基线）。
+      </p>
+    </div>
+    <div class="spec-strip">
+      <div class="spec-item">
+        <div class="spec-label">文件命名规范</div>
+        <div class="spec-val mono">issue-&lt;编号&gt;-&lt;短横线名称&gt;.html</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-label">在线预览根路径</div>
+        <div class="spec-val mono">daivelvy.github.io/lexweir-prototypes/</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-label">安全与自包含红线</div>
+        <div class="spec-val">单文件内联 CSS/JS · 严禁含真实 Token / Cookie</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Archived Prototypes Gallery -->
+  <section id="gallery">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">
+          <span>🗂️ 已归档交互原型</span>
+          <span class="pill" id="protoCountPill">1 份已归档</span>
+        </h2>
+        <div class="section-sub">点击「打开在线交互预览」直接在浏览器体验完整交互状态机，或一键带入下方生成器复制双链接。</div>
+      </div>
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="搜索 Issue 编号、文件名或标签…"
+        oninput="renderGallery()"
+      />
+    </div>
+
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </section>
+
+  <!-- Section 2: Dual-Link Markdown Generator -->
+  <section id="generator" class="generator-panel">
+    <div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <h2 class="section-title">🔗 Issue 原型双链接 Markdown 生成器</h2>
+        <span class="pill amber">适配 .github/ISSUE_TEMPLATE/agent-task.md</span>
+      </div>
+      <div class="section-sub">
+        输入原型文件名与 <span class="mono">git rev-parse HEAD</span> 输出的 Commit SHA，一键生成可直接粘贴进 LexWeir GitHub Issue 的标准双链接片段。
+      </div>
+    </div>
+
+    <div class="gen-grid">
+      <!-- Left: Form Inputs -->
+      <div class="gen-inputs">
+        <div class="field">
+          <label class="field-label" for="protoFile">
+            <span>1. 原型文件名</span>
+            <span id="fileValidBadge" class="validation-badge v-ok">✓ 符合命名规范</span>
+          </label>
+          <input
+            type="text"
+            id="protoFile"
+            class="text-input"
+            value="issue-61-traffic-waterfall.html"
+            placeholder="例如：issue-61-traffic-waterfall.html"
+            oninput="updateGenerator()"
+          />
+          <span class="field-hint">遵循 <span class="mono">issue-&lt;编号&gt;-&lt;短横线名称&gt;.html</span>（根目录静态直出）。</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="commitSha">
+            <span>2. 本次提交 Commit SHA</span>
+            <span id="shaValidBadge" class="validation-badge v-muted">待填入真实 SHA</span>
+          </label>
+          <input
+            type="text"
+            id="commitSha"
+            class="text-input"
+            value=""
+            placeholder="粘贴 40 位 Commit SHA（git rev-parse HEAD）"
+            oninput="updateGenerator()"
+          />
+          <span class="field-hint">用于锁定 <span class="mono">raw.githubusercontent.com</span> 不可变源码基线，防止后续迭代漂移。</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="protoLabel">
+            <span>3. 原型简述标题（可选）</span>
+          </label>
+          <input
+            type="text"
+            id="protoLabel"
+            class="text-input sans"
+            value=""
+            placeholder="例如：实时安检流量瀑布流交互原型（留空则仅显示文件名）"
+            oninput="updateGenerator()"
+          />
+        </div>
+
+        <div class="preset-bar">
+          <span style="font-size:12px; color:var(--text-muted);">快捷填充：</span>
+          <button type="button" class="btn btn-sm" onclick="fillPreset('issue-51-studio.html', 'c3a4c9270f288ca9cddedeb3eec91c49d11e6d4c', 'LexWeir Studio MVP 1.0 交互原型')">
+            填入 Issue #51 已归档基线
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="fillPreset('issue-61-traffic-waterfall.html', '', '')">
+            重置为新任务示例
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Generated Markdown & Individual Links -->
+      <div class="gen-output-wrap">
+        <div class="output-box">
+          <div class="output-head">
+            <span>标准双链接 Markdown（粘贴至 Issue「界面参考与交互状态」）</span>
+            <button type="button" id="btnCopyMd" class="btn btn-sm btn-primary" onclick="copyGeneratedMarkdown()">
+              📋 一键复制 Markdown
+            </button>
+          </div>
+          <pre class="md-pre" id="mdOutput"></pre>
+        </div>
+
+        <div class="resolved-links">
+          <div class="resolved-row">
+            <div class="resolved-info">
+              <span class="resolved-tag">🌐 在线交互预览（GitHub Pages）</span>
+              <span class="resolved-url" id="previewUrlText"></span>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="copySingleUrl('preview')">复制链接</button>
+          </div>
+
+          <div class="resolved-row">
+            <div class="resolved-info">
+              <span class="resolved-tag">🔒 Agent 锁定源码基线（Raw @ Commit SHA）</span>
+              <span class="resolved-url" id="rawUrlText"></span>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="copySingleUrl('raw')">复制链接</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  LexWeir Prototypes · 纯静态自包含 HTML/CSS/JS · 托管于 GitHub Pages (<span class="mono">daivelvy/lexweir-prototypes</span>)
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const REPO_OWNER = 'daivelvy';
+const REPO_NAME = 'lexweir-prototypes';
+const PAGES_BASE = `https://${REPO_OWNER}.github.io/${REPO_NAME}`;
+const RAW_BASE = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}`;
+
+const ARCHIVED_PROTOTYPES = [
+  {
+    issueNumber: 51,
+    issueUrl: 'https://github.com/daivelvy/LexWeir/issues/51',
+    filename: 'issue-51-studio.html',
+    title: 'LexWeir Studio — Qt 6 QML 跨平台管理端交互原型 (MVP 1.0)',
+    commitSha: 'c3a4c9270f288ca9cddedeb3eec91c49d11e6d4c',
+    archivedDate: '2026-12',
+    desc: '完整演示顶栏全局状态与 Fail-Closed 紧急断流（Kill Switch）、Personal / Enterprise 只读策略双态切换、Tier 0~3 账号池与信任分级泳道、Agent 路由与思考档位实时预览，以及 lexweir wrap / 可逆托管漂移 Diff 校验。',
+    tags: ['MVP 1.0 控制面', '账号池 Tier 0~3', 'Agent 路由映射', '配置漂移 Diff', 'Enterprise 锁定态']
+  }
+];
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderGallery() {
+  const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  const grid = document.getElementById('galleryGrid');
+  const filtered = ARCHIVED_PROTOTYPES.filter(p => {
+    if (!q) return true;
+    const hay = `#${p.issueNumber} ${p.filename} ${p.title} ${p.desc} ${p.tags.join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  document.getElementById('protoCountPill').textContent = `${ARCHIVED_PROTOTYPES.length} 份已归档`;
+
+  let html = filtered.map(p => {
+    const shortSha = p.commitSha.slice(0, 7);
+    const rawUrl = `${RAW_BASE}/${p.commitSha}/${p.filename}`;
+    return `
+      <article class="proto-card">
+        <div class="card-top">
+          <div class="card-meta-row">
+            <a class="issue-link" href="${escapeHtml(p.issueUrl)}" target="_blank" rel="noopener" title="查看 LexWeir Issue #${p.issueNumber}">
+              LexWeir #${p.issueNumber} ↗
+            </a>
+            <span class="file-slug">${escapeHtml(p.filename)}</span>
+          </div>
+          <h3 class="card-title">
+            <a href="./${escapeHtml(p.filename)}">${escapeHtml(p.title)}</a>
+          </h3>
+          <p class="card-desc">${escapeHtml(p.desc)}</p>
+          <div class="tag-list">
+            ${p.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-sm btn-primary" href="./${escapeHtml(p.filename)}">
+            打开在线交互预览 →
+          </a>
+          <a class="btn btn-sm" href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener" title="查看 Commit ${escapeHtml(p.commitSha)} 锁定的原始 HTML 源码">
+            源码基线 (@${escapeHtml(shortSha)})
+          </a>
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost"
+            onclick="loadIntoGenerator('${escapeHtml(p.filename)}', '${escapeHtml(p.commitSha)}', 'LexWeir Studio MVP 1.0 交互原型')"
+          >
+            带入生成器
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  if (filtered.length === 0) {
+    html += `
+      <article class="proto-card guide-card">
+        <div class="card-top">
+          <span class="pill amber">未找到匹配原型</span>
+          <h3 class="card-title">没有匹配「${escapeHtml(q)}」的已归档原型</h3>
+          <p class="card-desc">请尝试清空搜索词，或按下方规范提交新的单文件 HTML 交互原型。</p>
+        </div>
+      </article>
+    `;
+  }
+
+  // Always show quick publishing spec card when unfiltered
+  if (!q) {
+    html += `
+      <article class="proto-card guide-card">
+        <div class="card-top">
+          <div class="card-meta-row">
+            <span class="pill indigo">发布速查</span>
+            <span class="mono" style="font-size:11.5px; color:var(--text-muted);">根目录直出 · 免构建</span>
+          </div>
+          <h3 class="card-title">如何归档新的 Issue 交互原型？</h3>
+          <p class="card-desc">
+            将自包含单文件 HTML（零外部 CDN、零真实凭证）放入本仓库根目录并推送到 <span class="mono">main</span>，即可自动通过 GitHub Pages 生效：
+          </p>
+          <div class="guide-steps">cp /path/to/proto.html issue-61-traffic-waterfall.html
+git add issue-61-traffic-waterfall.html
+git commit -m "feat(issue-61): 添加流量瀑布流交互原型"
+git push origin main &amp;&amp; git rev-parse HEAD</div>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-sm" href="#generator">使用下方双链接生成器 ↓</a>
+          <a class="btn btn-sm btn-ghost" href="https://github.com/daivelvy/lexweir-prototypes#readme" target="_blank" rel="noopener">阅读完整规范 ↗</a>
+        </div>
+      </article>
+    `;
+  }
+
+  grid.innerHTML = html;
+}
+
+function sanitizeFilename(raw) {
+  let name = (raw || '').trim().replace(/^\/+/, '');
+  if (!name) return 'issue-XX-feature-name.html';
+  if (!/\.html?$/i.test(name)) {
+    name += '.html';
+  }
+  return name;
+}
+
+let currentUrls = { preview: '', raw: '', markdown: '' };
+
+function updateGenerator() {
+  const rawFileInput = document.getElementById('protoFile').value;
+  const filename = sanitizeFilename(rawFileInput);
+  const rawShaInput = (document.getElementById('commitSha').value || '').trim();
+  const labelInput = (document.getElementById('protoLabel').value || '').trim();
+
+  // Validate filename convention
+  const fileBadge = document.getElementById('fileValidBadge');
+  if (/^issue-\d+-[a-z0-9-]+\.html$/.test(filename)) {
+    fileBadge.className = 'validation-badge v-ok';
+    fileBadge.textContent = '✓ 符合命名规范';
+  } else {
+    fileBadge.className = 'validation-badge v-warn';
+    fileBadge.textContent = '建议 issue-<编号>-<短横线名称>.html';
+  }
+
+  // Validate Commit SHA
+  const shaBadge = document.getElementById('commitSha');
+  const shaStatus = document.getElementById('shaValidBadge');
+  let shaForUrl = '<COMMIT_SHA>';
+  let shortShaLabel = '<COMMIT_SHA>';
+
+  if (!rawShaInput) {
+    shaStatus.className = 'validation-badge v-muted';
+    shaStatus.textContent = '待填入真实 SHA（当前用占位符）';
+  } else if (/^[0-9a-fA-F]{40}$/.test(rawShaInput)) {
+    shaForUrl = rawShaInput.toLowerCase();
+    shortShaLabel = shaForUrl.slice(0, 7);
+    shaStatus.className = 'validation-badge v-ok';
+    shaStatus.textContent = `✓ 40 位完整 SHA 已锁定 (@${shortShaLabel})`;
+  } else if (/^[0-9a-fA-F]{7,39}$/.test(rawShaInput)) {
+    shaForUrl = rawShaInput.toLowerCase();
+    shortShaLabel = shaForUrl.slice(0, 7);
+    shaStatus.className = 'validation-badge v-warn';
+    shaStatus.textContent = '⚠️ 短 SHA 可用，推荐 40 位完整 SHA';
+  } else {
+    shaForUrl = rawShaInput.replace(/\s+/g, '');
+    shortShaLabel = shaForUrl.slice(0, 12);
+    shaStatus.className = 'validation-badge v-warn';
+    shaStatus.textContent = '⚠️ 非标准十六进制 SHA';
+  }
+
+  const encodedFile = encodeURI(filename);
+  const previewUrl = `${PAGES_BASE}/${encodedFile}`;
+  const rawUrl = `${RAW_BASE}/${encodeURIComponent(shaForUrl).replace(/%3C/g, '<').replace(/%3E/g, '>')}/${encodedFile}`;
+
+  const previewAnchor = labelInput
+    ? `${labelInput} (\`${filename}\`)`
+    : `点击打开交互原型 (\`${filename}\`)`;
+
+  const markdown = [
+    `- **交互原型（双链接基线）**：`,
+    `  - **在线交互预览**：[${previewAnchor}](${previewUrl})`,
+    `  - **Agent 锁定源码基线**：[\`raw.githubusercontent.com/.../${filename}\` @ \`${shortShaLabel}\`](${rawUrl})`
+  ].join('\n');
+
+  currentUrls = { preview: previewUrl, raw: rawUrl, markdown };
+
+  document.getElementById('mdOutput').textContent = markdown;
+  document.getElementById('previewUrlText').textContent = previewUrl;
+  document.getElementById('rawUrlText').textContent = rawUrl;
+}
+
+function fillPreset(file, sha, label) {
+  document.getElementById('protoFile').value = file;
+  document.getElementById('commitSha').value = sha;
+  document.getElementById('protoLabel').value = label || '';
+  updateGenerator();
+  showToast(sha ? `已填入 ${file} (@${sha.slice(0, 7)})` : '已重置为新任务示例');
+}
+
+function loadIntoGenerator(file, sha, label) {
+  fillPreset(file, sha, label);
+  document.getElementById('generator').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyToClipboard(text, successMsg) {
+  const done = () => showToast(successMsg);
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(ta);
+  if (cb) cb();
+}
+
+function copyGeneratedMarkdown() {
+  copyToClipboard(currentUrls.markdown, '✓ 已复制双链接 Markdown 片段，可直接粘贴至 GitHub Issue');
+  const btn = document.getElementById('btnCopyMd');
+  const old = btn.textContent;
+  btn.textContent = '✓ 已复制到剪贴板';
+  setTimeout(() => { btn.textContent = old; }, 1800);
+}
+
+function copySingleUrl(kind) {
+  if (kind === 'preview') {
+    copyToClipboard(currentUrls.preview, '✓ 已复制 GitHub Pages 在线交互预览链接');
+  } else {
+    copyToClipboard(currentUrls.raw, '✓ 已复制 Commit SHA 锁定的 Raw 源码链接');
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+renderGallery();
+updateGenerator();
+</script>
+</body>
+</html>
